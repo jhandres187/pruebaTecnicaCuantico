@@ -21,6 +21,14 @@ php artisan migrate
 ```
 - Arranca el servidor local:
 
+### Datos de prueba
+
+Primero, crea algunos clientes, servicios y profesionales con:
+
+
+```bash
+php artisan migrate:fresh --seed
+```
 ```bash
 php artisan serve --host=127.0.0.1 --port=8000
 ```
@@ -31,6 +39,113 @@ Endpoints principales (sin autenticación):
 - `GET /api/customers/{customer}/reservations?from=...&to=...&timezone=...` — listar reservas
 
 Formato de fecha: `Y-m-d H:i:s` (ej. `2026-06-18 10:00:00`). Timezone por defecto: `America/Bogota`.
+
+## Prueba Endpoints
+
+### Usando cURL
+
+#### Crear una reserva
+```bash
+curl -X POST http://127.0.0.1:8000/api/reservations \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customer_id": 1,
+    "service_id": 1,
+    "professional_id": 1,
+    "start_at": "2026-06-18 10:00:00",
+    "timezone": "America/Bogota"
+  }'
+```
+
+#### Listar reservas de un cliente
+```bash
+curl -X GET "http://127.0.0.1:8000/api/customers/1/reservations?from=2026-06-15%2000:00:00&to=2026-06-30%2023:59:59&timezone=America/Bogota"
+```
+
+#### Cancelar una reserva
+```bash
+curl -X DELETE http://127.0.0.1:8000/api/reservations/1
+```
+
+---
+
+### Usando Postman
+
+1. **Crear una colección** llamada "Prueba Cuántico"
+2. **Crear requests** con esta información:
+
+| Método | URL | Body (JSON) |
+|--------|-----|-------------|
+| `POST` | `http://127.0.0.1:8000/api/reservations` | Ver ejemplo abajo |
+| `GET` | `http://127.0.0.1:8000/api/customers/1/reservations?from=2026-06-15%2000:00:00&to=2026-06-30%2023:59:59` | — |
+| `DELETE` | `http://127.0.0.1:8000/api/reservations/1` | — |
+
+**Body para POST (crear reserva):**
+```json
+{
+  "customer_id": 1,
+  "service_id": 1,
+  "professional_id": 1,
+  "start_at": "2026-06-18 10:00:00",
+  "timezone": "America/Bogota"
+}
+```
+
+---
+
+### Parámetros requeridos
+
+**Crear reserva (`POST /api/reservations`)**
+| Campo | Tipo | Ejemplo | Notas |
+|-------|------|---------|-------|
+| `customer_id` | integer | `1` | Debe existir en tabla `customers` |
+| `service_id` | integer | `1` | Debe existir en tabla `services` |
+| `professional_id` | integer | `1` | Debe existir en tabla `professionals` |
+| `start_at` | datetime | `2026-06-18 10:00:00` | Formato: `Y-m-d H:i:s` |
+| `timezone` | string | `America/Bogota` | Opcional (default: `America/Bogota`) |
+
+**Listar reservas (`GET /api/customers/{id}/reservations`)**
+| Parámetro | Tipo | Ejemplo | Notas |
+|-----------|------|---------|-------|
+| `from` | datetime | `2026-06-15 00:00:00` | Formato: `Y-m-d H:i:s` |
+| `to` | datetime | `2026-06-30 23:59:59` | Formato: `Y-m-d H:i:s` |
+| `timezone` | string | `America/Bogota` | Opcional (default: `America/Bogota`) |
+
+
+---
+
+### Respuestas esperadas
+
+**Reserva creada (201 Created):**
+```json
+{
+  "id": 1,
+  "customer_id": 1,
+  "service_id": 1,
+  "professional_id": 1,
+  "start_at": "2026-06-18 10:00:00",
+  "end_at": "2026-06-18 11:00:00",
+  "status": "confirmed",
+  "created_at": "2026-06-16 10:30:00",
+  "updated_at": "2026-06-16 10:30:00"
+}
+```
+
+**Listar reservas (200 OK):**
+```json
+[
+  {
+    "id": 1,
+    "customer_id": 1,
+    "professional_id": 1,
+    "start_at": "2026-06-18 10:00:00",
+    "end_at": "2026-06-18 11:00:00",
+    "status": "confirmed"
+  }
+]
+```
+
+---
 
 ## Decisiones técnicas (qué elegí y por qué)
 
